@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Chatbot QA Agree</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/style.css') }}">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
+</head>
+
+<body>
+    <section class="msger">
+        <header class="msger-header"
+            style="display: flex; align-items: center; background-color: #4CAF50; padding: 10px;">
+            <img src="{{ url_for('static', filename='assets/agree.png') }}" alt="Agree Logo"
+                style="height: 40px; margin-left: 5px; margin-right: 180px; border-radius: 50%;">
+            <div class="msger-header-title"
+                style="color: white; font-size: 30px; font-weight: bold; text-align: center;">Chatbot QA Agree
+            </div>
+        </header>
+
+        <main class="msger-chat" id="chatbox">
+            <div class="msg left-msg">
+                <div class="msg-img"
+                    style="background-image: url('{{ url_for('static', filename='assets/chatbot.png') }}')"></div>
+                <div class="msg-bubble">
+                    <div class="msg-info">
+                        <div class="msg-info-name">Chatbot</div>
+                        <div class="msg-info-time" id="currentTime"></div>
+                    </div>
+                    <div class="msg-text">
+                        <p>Halo! Selamat datang di <strong>Chatbot QA Agree</strong> 😊</p>
+                        <p>Saya hadir untuk membantu Anda dalam pencarian informasi yang relevan mengenai test case
+                            pengujian berbagai fitur layanan Agree secara ringkas dan mudah dipahami.</p>
+                        <p>Anda dapat bertanya menggunakan contoh format pertanyaan seperti berikut:</p>
+                        <ul>
+                            <li>Bagaimana menguji fitur (fitur x)?</li>
+                            <li>Apa saja test case menguji (fitur x)?</li>
+                            <li>Bagaimana langkah menguji test case (fitur x)?</li>
+                            <li>Apa prasyarat menguji fitur (fitur x)?</li>
+                            <li>Apa expected result menguji (fitur x)?</li>
+                        </ul>
+                        <p>Contoh pertanyaan:</p>
+                        <ul>
+                            <li>Bagaimana menguji fitur Registrasi?</li>
+                            <li>Apa saja test case menguji Registrasi?</li>
+                            <li>Bagaimana langkah menguji test case Registrasi?</li>
+                            <li>Apa prasyarat menguji fitur Registrasi?</li>
+                            <li>Apa expected result menguji Registrasi?</li>
+                        </ul>
+                        <p>Berikut adalah <strong>fitur/modul</strong> yang terdapat atau menjadi data test case dalam
+                            chatbot ini:</p>
+                        <ol>
+                            <li>Registrasi</li>
+                            <li>Login</li>
+                            <li>Lupa Password</li>
+                            <li>Logout</li>
+                            <li>Landing Page</li>
+                            <li>Detail Profile Pengguna</li>
+                            <li>Create Profile Pengguna</li>
+                            <li>Ubah Email Pengguna</li>
+                            <li>Pendaftaran Expert Agreepedia</li>
+                            <li>Artikel Agreepedia</li>
+                            <li>Agree Market Seller</li>
+                        </ol>
+                        <p>Mohon sampaikan pertanyaan Anda, dan saya akan segera membantu! 🚀</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <div class="typing-indicator" id="loading-indicator" style="display: none;">
+            <span></span><span></span><span></span>
+        </div>
+
+        <form class="msger-inputarea">
+            <input type="text" class="msger-input" id="textInput" placeholder="Ketik pesan Anda...">
+            <button type="submit" class="msger-send-btn">Kirim</button>
+        </form>
+    </section>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        document.getElementById("currentTime").innerText = formatDate(new Date());
+
+        const msgerForm = document.querySelector(".msger-inputarea");
+        const msgerInput = document.querySelector(".msger-input");
+        const msgerChat = document.querySelector(".msger-chat");
+        const loadingIndicator = document.getElementById("loading-indicator");
+
+        const BOT_IMG = "{{ url_for('static', filename='assets/chatbot.png') }}";
+        const PERSON_IMG = "{{ url_for('static', filename='assets/logo_person.png') }}";
+        const BOT_NAME = "Chatbot";
+        const PERSON_NAME = "Anda";
+
+        msgerForm.addEventListener("submit", event => {
+            event.preventDefault();
+
+            const msgText = msgerInput.value;
+            if (!msgText) return;
+
+            appendMessage(PERSON_NAME, PERSON_IMG, "right", msgText);
+            msgerInput.value = "";
+
+            loadingIndicator.style.display = "flex";
+
+            botResponse(msgText);
+        });
+
+        function appendMessage(name, img, side, text) {
+            const cleanedText = text
+                .replace(/\\n/g, "\n")
+                .replace(/(\d+)\.\)/g, "$1.")
+                .replace(/(\d+)\)/g, "$1.")
+                .replace(/(\d+)\.\s*/g, "\n$1. ");
+
+            const htmlContent = marked.parse(cleanedText);
+
+            const msgHTML = `
+            <div class="msg ${side}-msg">
+              <div class="msg-img" style="background-image: url('${img}')"></div>
+              <div class="msg-bubble">
+                <div class="msg-info">
+                  <div class="msg-info-name">${name}</div>
+                  <div class="msg-info-time">${formatDate(new Date())}</div>
+                </div>
+                <div class="msg-text markdown-content">
+                    ${htmlContent}
+                </div>
+              </div>
+            </div>`;
+
+            msgerChat.insertAdjacentHTML("beforeend", msgHTML);
+            msgerChat.scrollTop = msgerChat.scrollHeight;
+        }
+
+        function botResponse(rawText) {
+            $.get("/chatbot", {
+                msg: rawText
+            }).done(function (data) {
+                const msgText = data.message;
+                const bleuScore = data.bleu_score;
+                const similarQuestion = data.similar_question;
+                const similarityScore = data.similarity_score;
+
+                let additionalInfo = "";
+
+                // if (similarityScore !== null && bleuScore !== null) {
+                //     additionalInfo +=
+                //         `\n\n\n 📌 <strong>Pertanyaan Paling Mirip:</strong> ${similarQuestion} \n\n`;
+                //     additionalInfo += `\n🔍 <strong>Cosine Similarity:</strong> ${similarityScore} \n\n`;
+                //     additionalInfo += `\n🧠 <strong>BLEU Score:</strong> ${bleuScore} \n\n`;
+                // }
+
+                appendMessage(BOT_NAME, BOT_IMG, "left", msgText + additionalInfo);
+                loadingIndicator.style.display = "none";
+            });
+        }
+
+        // function botResponse(rawText) {
+        //     $.get("/chatbot", {
+        //         msg: rawText
+        //     }).done(function (data) {
+        //         const msgText = data.message;
+        //         const bleuScore = data.bleu_score;
+
+        //         let bleuDisplay = "";
+        //         if (bleuScore !== undefined) {
+        //             bleuDisplay = `\n\n🧠 <strong>BLEU Score:</strong> ${bleuScore}`;
+        //         }
+
+        //         appendMessage(BOT_NAME, BOT_IMG, "left", msgText + bleuDisplay);
+        //         loadingIndicator.style.display = "none";
+        //     });
+        // }
+
+        function formatDate(date) {
+            const h = "0" + date.getHours();
+            const m = "0" + date.getMinutes();
+            return `${h.slice(-2)}:${m.slice(-2)}`;
+        }
+    </script>
+</body>
+
+</html>

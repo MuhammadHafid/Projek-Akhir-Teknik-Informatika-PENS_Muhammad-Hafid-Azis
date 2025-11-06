@@ -1,0 +1,18 @@
+# Sastrawi
+# pandas
+# joblib
+# scikit-learn
+# numpy
+# scipy
+# flask-cors
+# nltk
+
+Sastrawi
+pandas
+joblib
+scikit-learn
+numpy
+scipy
+flask-cors
+nltk
+Flask
